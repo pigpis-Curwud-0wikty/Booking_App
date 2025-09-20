@@ -4,37 +4,29 @@ const dotenv = require("dotenv");
 const connectDB = require("./config/db.js");
 const { clerkMiddleware } = require("@clerk/express");
 const clerkWebhook = require("./controllers/clerkWebHooks.js");
+const User = require("./models/User.js");
 
-// Load environment variables
+// Load env
 dotenv.config();
-
-// Connect to database
 connectDB();
 
 const app = express();
-
-// Security and middleware setup
 app.use(cors());
 
-// JSON parsing for other routes
+// مهم: raw body للـ webhook
+app.post("/api/clerk/webhook", express.raw({ type: "application/json" }), clerkWebhook);
+
+// باقي الروتس بعدين
 app.use(express.json());
+app.use(clerkMiddleware());
 
-app.use(clerkMiddleware()); // Enable Clerk Middleware
-
-// Routes
-app.use("/api/clerk", clerkWebhook); // Webhook endpoint
-
-app.get("/", (req, res) => {
-    res.send("API is Working");
+// Debug users
+app.get("/api/users", async (req, res) => {
+    const users = await User.find({});
+    res.json(users);
 });
 
-const PORT = process.env.PORT;
+app.get("/", (req, res) => res.send("API is Working"));
 
-app.listen(PORT, () => {
-    console.log(`Server is running on port http://localhost:${PORT}`);
-});
-
-
-
-
-
+const PORT = process.env.PORT || 5000;
+app.listen(PORT, () => console.log(`Server running at http://localhost:${PORT}`));
